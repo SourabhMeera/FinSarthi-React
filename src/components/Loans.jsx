@@ -86,15 +86,71 @@ function Loans() {
         return customer ? customer.name : "Unknown Customer";
     }
     function handleLoanStatus(loanId, newStatus) {
+        const selectedLoan = loans.find(loan => loan.id === loanId);
+
+        if (!selectedLoan) return;
+
+        let approvedAmount = null;
+        let adminRemarks = "";
+
+        if (newStatus === "Approved") {
+
+            const enteredAmount = window.prompt(
+                "Enter approved loan amount:",
+                String(selectedLoan.amount)
+            );
+
+            if (enteredAmount === null) return;
+
+            approvedAmount = Number(enteredAmount);
+
+            if (
+                !Number.isFinite(approvedAmount) ||
+                approvedAmount <= 0 ||
+                approvedAmount > selectedLoan.amount
+            ) {
+                alert("Approved amount must be greater than 0 and cannot exceed the requested amount.");
+                return;
+            }
+
+            adminRemarks = window.prompt(
+                "Enter remarks for the customer:",
+                "Loan application approved."
+            );
+
+            if (adminRemarks === null) return;
+
+        } else if (newStatus === "Rejected") {
+
+            adminRemarks = window.prompt(
+                "Enter reason for rejecting this loan:"
+            );
+
+            if (adminRemarks === null) return;
+        }
+
         const confirmAction = window.confirm(
             `Are you sure you want to ${newStatus.toLowerCase()} this loan?`
         );
 
         if (!confirmAction) return;
 
-        const updatedLoans = loans.map((loan) =>
+        const updatedLoans = loans.map(loan =>
             loan.id === loanId
-                ? { ...loan, status: newStatus }
+                ? {
+                    ...loan,
+                    status: newStatus,
+                    approvedAmount,
+                    adminRemarks,
+                    statusHistory: [
+                        ...(loan.statusHistory || []),
+                        {
+                            status: newStatus,
+                            date: new Date().toLocaleString("en-IN"),
+                            remarks: adminRemarks || `Loan ${newStatus.toLowerCase()}.`
+                        }
+                    ]
+                }
                 : loan
         );
 
@@ -220,11 +276,14 @@ function Loans() {
                     <tr>
                         <th>Loan ID</th>
                         <th>Customer</th>
-                        <th>Amount</th>
+                        <th>Application Date</th>
+                        <th>Requested Amount</th>
+                        <th>Approved Amount</th>
                         <th>Interest</th>
                         <th>Duration</th>
                         <th>Purpose</th>
                         <th>Status</th>
+                        <th>Admin Remarks</th>
                         <th>Actions</th>
                     </tr>
                     </thead>
@@ -233,12 +292,31 @@ function Loans() {
                     {filteredLoans.map((loan) => (
                         <tr key={loan.id}>
                             <td>{loan.id}</td>
+
                             <td>{getCustomerName(loan.customerId)}</td>
-                            <td>₹{loan.amount.toLocaleString("en-IN")}</td>
+
+                            <td>{loan.applicationDate || "Not available"}</td>
+
+                            <td>
+                                ₹{Number(loan.amount).toLocaleString("en-IN")}
+                            </td>
+
+                            <td>
+                                {loan.approvedAmount != null
+                                    ? `₹${Number(loan.approvedAmount).toLocaleString("en-IN")}`
+                                    : "Not approved"}
+                            </td>
+
                             <td>{loan.interest}%</td>
+
                             <td>{loan.duration} months</td>
+
                             <td>{loan.purpose}</td>
+
                             <td>{loan.status}</td>
+
+                            <td>{loan.adminRemarks || "No remarks"}</td>
+
                             <td>
                                 {loan.status === "Pending" && (
                                     <>
@@ -267,7 +345,7 @@ function Loans() {
 
                     {loans.length === 0 && (
                         <tr>
-                            <td colSpan="7">No loan applications yet.</td>
+                            <td colSpan="11">No loan applications yet.</td>
                         </tr>
                     )}
                     </tbody>
